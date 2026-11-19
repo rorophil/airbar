@@ -55,6 +55,8 @@ abstract class AppRoutes {
   /// Tableau de bord administrateur (page d'accueil admin)
   static const ADMIN_DASHBOARD = '/admin';
 
+  static const ADMIN_BATCH_BILLING = '/admin/batch-billing';
+
   /// Liste des utilisateurs
   static const ADMIN_USERS = '/admin/users';
 

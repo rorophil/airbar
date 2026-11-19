@@ -25,6 +25,20 @@ class TransactionRepository {
   /// Client Serverpod pour les appels API
   Client get _client => ServerpodClientProvider.client;
 
+  Future<List<Transaction>> chargeBatch({
+    required String requestKey,
+    required int adminId,
+    required String adminPin,
+    required List<BatchBillingLine> lines,
+  }) => _client.batchBilling.charge(requestKey, adminId, adminPin, lines);
+
+  Future<List<Transaction>> cancelBatch({
+    required String requestKey,
+    required int adminId,
+    required String adminPin,
+    required List<BatchBillingLine> lines,
+  }) => _client.batchBilling.cancel(requestKey, adminId, adminPin, lines);
+
   /// Effectue le checkout (achat)
   ///
   /// [userId] L'ID de l'utilisateur qui achète

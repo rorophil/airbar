@@ -475,6 +475,24 @@ Au clic, ouvre `UserCartView` (route `ADMIN_USER_CART`) qui affiche le contenu d
 - `controllers/user_cart_controller.dart`, `views/user_cart_view.dart`, `bindings/user_cart_binding.dart`
 - `UsersController`: `cartItemCounts` (RxMap), `loadCartCounts()`, `openUserCart(User user)`
 
+#### Facturation par lot
+
+Depuis la carte « Facturation par lot » du tableau de bord, l'administrateur coche tous les destinataires, puis choisit un produit ou une portion. Au premier ajout, il confirme que tous les membres sont sélectionnés : la liste est alors verrouillée, tandis que les produits et les quantités par membre restent modifiables. « Réinitialiser les sélections » efface les membres et les articles après confirmation et permet de recommencer. Une demande en attente doit d'abord être reprise ou annulée.
+
+La liste des produits peut être filtrée simultanément par nom et par catégorie ; « Tous » réaffiche toutes les catégories sans modifier les articles déjà sélectionnés.
+
+Le récapitulatif est estimatif : les prix appliqués sont ceux du serveur lors de la validation, sans nouvelle confirmation en cas de changement. Les soldes peuvent devenir négatifs. Le PIN administrateur est requis ; chaque membre reçoit une transaction d'achat distincte. Les paniers personnels ne sont pas modifiés.
+
+Le serveur vérifie le stock cumulé, y compris les portions de produits en vrac, et annule tout le lot en cas d'erreur. Un produit sans gestion de stock ne crée pas de mouvement, même lors d'un remboursement après activation du suivi. La confirmation est atomique ; les transactions individuelles peuvent ensuite être remboursées. Si le suivi, le type ou la capacité d'un produit suivi a changé depuis la vente, le remboursement est refusé jusqu'au rétablissement de sa configuration, sans modification du solde ni du stock.
+
+La liste des produits suivis affiche le stock chargé et le stock estimé après le lot, calculé sur tous les articles du récapitulatif. Pour le vrac, elle détaille les unités complètes et la quantité dans l'unité entamée avant et après le lot. Une alerte signale un stock insuffisant ; le stock peut toutefois évoluer avant la vérification définitive par le serveur. Lorsqu'une demande est en attente, la prévision est indisponible car elle peut déjà avoir été traitée.
+
+En cas de réponse réseau perdue, la demande reste enregistrée localement sans le PIN. Après reconnexion avec le même administrateur et le même serveur, « Reprendre la demande » réutilise son identifiant pour éviter un double débit. « Annuler la demande en attente » empêche son exécution ultérieure ou affiche le résultat si elle a déjà été facturée.
+
+**Déploiement :** appliquer les deux nouvelles migrations Serverpod au serveur, puis déployer le serveur et le client généré compatibles avant de mettre à jour tous les frontends. L'édition d'un produit vérifie désormais sa date de modification ; si le produit a changé depuis l'ouverture du formulaire, le recharger avant de l'enregistrer. Les anciens frontends n'envoient pas cette date et ne bénéficient pas de ce contrôle.
+
+**Authentification :** comme pour le paiement forcé existant, le serveur vérifie le rôle, l'état actif et le PIN de l'administrateur. Le login actuel ne fournit pas de session serveur authentifiée explicite ; la protection de la route Flutter ne la remplace pas.
+
 **Amélioration majeure 7 mars:**
 
 **Backend:** Support montants négatifs dans `creditAccount()`

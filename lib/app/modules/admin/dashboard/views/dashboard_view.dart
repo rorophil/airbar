@@ -104,6 +104,13 @@ class DashboardView extends GetView<DashboardController> {
                     onTap: controller.goToUsers,
                   ),
                   _DashboardCard(
+                    icon: Icons.group_add,
+                    title: 'Facturation par lot',
+                    subtitle: 'Facturer plusieurs membres',
+                    color: AppColors.primaryDark,
+                    onTap: controller.goToBatchBilling,
+                  ),
+                  _DashboardCard(
                     icon: Icons.inventory_2,
                     title: AppStrings.products,
                     subtitle: 'Gérer les produits',

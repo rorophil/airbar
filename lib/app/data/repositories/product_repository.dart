@@ -233,6 +233,7 @@ class ProductRepository {
     int? stockQuantity,
     double? currentUnitRemaining,
     bool? trackStock,
+    DateTime? expectedUpdatedAt,
   }) async {
     try {
       return await _client.product.updateProduct(
@@ -249,6 +250,7 @@ class ProductRepository {
         stockQuantity: stockQuantity,
         currentUnitRemaining: currentUnitRemaining,
         trackStock: trackStock,
+        expectedUpdatedAt: expectedUpdatedAt,
       );
     } catch (e) {
       print('Update product error: $e');
