@@ -49,3 +49,4 @@ flutter_log.txt
 # Les templates pubspec_mac.yaml et pubspec_windows.yaml sont versionnés
 *.local
 .env.local
+pubspec.lock
