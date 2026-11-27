@@ -79,10 +79,12 @@ class CategoryRepository {
       final categories = await getAllCategories();
 
       // Filtrage pour trouver la catégorie recherchée
-      return categories.firstWhere(
-        (cat) => cat.id == categoryId,
-        orElse: () => null,
-      );
+      for (final category in categories) {
+        if (category.id == categoryId) {
+          return category;
+        }
+      }
+      return null;
     } catch (e) {
       print('Get category by ID error: $e');
       rethrow;

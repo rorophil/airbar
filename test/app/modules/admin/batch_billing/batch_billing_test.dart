@@ -8,6 +8,7 @@ import 'package:airbar/app/services/auth_service.dart';
 import 'package:airbar/app/services/server_config_service.dart';
 import 'package:airbar/app/services/storage_service.dart';
 import 'package:airbar_backend_client/airbar_backend_client.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
