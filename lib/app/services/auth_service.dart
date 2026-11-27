@@ -126,7 +126,7 @@ class AuthService extends GetxService {
       final updatedUser = await _userRepository.getUserById(currentUserId);
 
       if (updatedUser != null) {
-        setUser(updatedUser as User);
+        setUser(updatedUser);
         print('User refreshed successfully');
       }
     } catch (e) {

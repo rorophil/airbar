@@ -7,6 +7,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import '../../test_support.dart';
 
+class FakeProductRepository extends ProductRepository {
+  FakeProductRepository(this.products);
+
+  final List<Product> products;
+  bool? refreshed;
+
+  @override
+  Future<List<dynamic>> getAllProducts({bool forceRefresh = false}) async {
+    refreshed = forceRefresh;
+    return products;
+  }
+}
+
 void main() {
   late MemoryStorageService storage;
   final now = DateTime(2026);
@@ -54,6 +67,36 @@ void main() {
     expect(result, cached);
   });
 
+  test('désérialise les produits stockés en JSON', () async {
+    final active = product(1, 'Jus', active: true);
+    final inactive = product(2, 'Ancien jus', active: false);
+    storage.write(AppConstants.keyProducts, [
+      active.toJson(),
+      inactive.toJson(),
+    ]);
+
+    final all = await ProductRepository().getAllProducts();
+    final activeOnly = await ProductRepository().getActiveProducts();
+
+    expect(all.map((item) => item.name), ['Jus', 'Ancien jus']);
+    expect(activeOnly.map((item) => item.name), ['Jus']);
+  });
+
+  test(
+    'filtre la liste complète lors du rafraîchissement des produits actifs',
+    () async {
+      final active = product(1, 'Jus', active: true);
+      final inactive = product(2, 'Ancien jus', active: false);
+      final repository = FakeProductRepository([active, inactive]);
+
+      final result = await repository.getActiveProducts(forceRefresh: true);
+
+      expect(result, [active]);
+      expect(repository.refreshed, isTrue);
+      expect(repository.products, [active, inactive]);
+    },
+  );
+
   test('retourne une catégorie demandée depuis le cache', () async {
     final category = ProductCategory(
       id: 3,
@@ -67,6 +110,20 @@ void main() {
 
     expect(result, category);
     expect(await CategoryRepository().getCategoryById(99), isNull);
+  });
+
+  test('désérialise les catégories stockées en JSON', () async {
+    final category = ProductCategory(
+      id: 3,
+      name: 'Boissons',
+      createdAt: now,
+      updatedAt: now,
+    );
+    storage.write(AppConstants.keyCategories, [category.toJson()]);
+
+    final result = await CategoryRepository().getCategoryById(3);
+
+    expect(result.name, 'Boissons');
   });
 
   test('vide les caches produits et catégories', () async {

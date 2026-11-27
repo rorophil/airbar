@@ -3,6 +3,7 @@ import 'package:airbar/app/modules/cashier/controllers/cashier_controller.dart';
 import 'package:airbar/app/services/auth_service.dart';
 import 'package:airbar/app/services/storage_service.dart';
 import 'package:airbar_backend_client/airbar_backend_client.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import '../../../test_support.dart';
@@ -99,5 +100,78 @@ void main() {
     expect(controller.total, 7.5);
     expect(controller.cashierCart.last.displayName, 'Bière - 25 cl');
     expect(controller.cashierCart.last.subtotal, 4.5);
+  });
+
+  testWidgets('refuse les ajouts cumulés dépassant le stock', (tester) async {
+    final item = product(1, 'Eau')
+      ..trackStock = true
+      ..stockQuantity = 3;
+    await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+
+    controller.addToCashierCart(item, 2);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    controller.addToCashierCart(item, 2);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    expect(controller.cashierCart.single.quantity, 2);
+  });
+
+  testWidgets('cumule les portions du même produit pour vérifier le stock', (
+    tester,
+  ) async {
+    final item = product(1, 'Bière')
+      ..trackStock = true
+      ..isBulkProduct = true
+      ..stockQuantity = 1
+      ..bulkTotalQuantity = 1
+      ..currentUnitRemaining = 0.25;
+    final small = ProductPortion(
+      id: 1,
+      productId: 1,
+      name: '25 cl',
+      quantity: 0.25,
+      price: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final large = ProductPortion(
+      id: 2,
+      productId: 1,
+      name: '50 cl',
+      quantity: 0.5,
+      price: 2,
+      createdAt: now,
+      updatedAt: now,
+    );
+    controller.productPortions[1] = [small, large];
+    await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+
+    controller.addToCashierCart(item, 2, portionId: small.id);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    controller.addToCashierCart(item, 2, portionId: large.id);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    expect(controller.cashierCart, hasLength(1));
+    controller.addToCashierCart(item, 1, portionId: large.id);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(controller.cashierCart, hasLength(2));
+    controller.updateQuantity(1, 2);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(controller.cashierCart[1].quantity, 1);
+  });
+
+  testWidgets('refuse une portion inconnue et une quantité invalide', (
+    tester,
+  ) async {
+    final item = product(1, 'Bière')..trackStock = false;
+    await tester.pumpWidget(const GetMaterialApp(home: SizedBox()));
+
+    controller.addToCashierCart(item, 1, portionId: 99);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+    expect(controller.cashierCart, isEmpty);
+    controller.addToCashierCart(item, 0);
+    await tester.pumpAndSettle(const Duration(seconds: 4));
+
+    expect(controller.cashierCart, isEmpty);
   });
 }

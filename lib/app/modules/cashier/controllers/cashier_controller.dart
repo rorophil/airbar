@@ -6,6 +6,7 @@ import '../../../data/repositories/category_repository.dart';
 import '../../../data/repositories/product_portion_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/auth_service.dart';
+import '../../../utils/product_stock.dart';
 
 /// Classe représentant un article dans le panier de la caisse
 ///
@@ -132,7 +133,10 @@ class CashierController extends GetxController {
       categories.value = results[1] as List<ProductCategory>;
 
       // Charger les portions pour les produits en vrac
-      await _loadPortionsForBulkProducts();
+      await _portionRepository.loadBulkProductPortions(
+        products,
+        productPortions,
+      );
     } catch (e) {
       Get.snackbar(
         'Erreur',
@@ -141,30 +145,6 @@ class CashierController extends GetxController {
       );
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  /// Charge les portions pour tous les produits en vrac
-  ///
-  /// Parcourt tous les produits avec [isBulkProduct] = true et récupère
-  /// leurs portions (25cl, 50cl, 1L, etc.) depuis le repository.
-  /// Les portions sont stockées dans [productPortions] pour un accès rapide.
-  ///
-  /// Appelée automatiquement lors du chargement initial des données.
-  Future<void> _loadPortionsForBulkProducts() async {
-    try {
-      final bulkProducts = products.where((p) => p.isBulkProduct).toList();
-
-      for (final product in bulkProducts) {
-        if (product.id != null) {
-          final portions = await _portionRepository.getProductPortions(
-            product.id!,
-          );
-          productPortions[product.id!] = List<ProductPortion>.from(portions);
-        }
-      }
-    } catch (e) {
-      print('Error loading portions: $e');
     }
   }
 
@@ -212,28 +192,38 @@ class CashierController extends GetxController {
   /// controller.addToCashierCart(futBiere, 3, portionId: portion50cl.id);
   /// ```
   void addToCashierCart(Product product, int quantity, {int? portionId}) {
+    if (quantity <= 0) {
+      Get.snackbar(
+        'Quantité invalide',
+        'La quantité doit être supérieure à zéro',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
     // Récupérer la portion si fournie
     ProductPortion? portion;
     if (portionId != null) {
-      final portions = getPortionsForProduct(product.id!);
+      final portions = product.id == null
+          ? <ProductPortion>[]
+          : getPortionsForProduct(product.id!);
       portion = portions.firstWhereOrNull((p) => p.id == portionId);
+      if (portion == null) {
+        Get.snackbar(
+          'Portion indisponible',
+          'Cette portion n’est pas disponible pour ce produit',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
     }
 
     // Vérifier le stock disponible
     if (product.trackStock) {
-      double requiredQuantity = quantity.toDouble();
-      if (portion != null) {
-        requiredQuantity = quantity * portion.quantity;
-      }
-
-      double availableStock;
-      if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-        availableStock =
-            (product.stockQuantity * product.bulkTotalQuantity!) +
-            (product.currentUnitRemaining ?? 0);
-      } else {
-        availableStock = product.stockQuantity.toDouble();
-      }
+      final requiredQuantity =
+          quantity * (portion?.quantity ?? 1) +
+          _stockRequiredInCart(product.id);
+      final availableStock = availableProductStock(product);
 
       if (availableStock < requiredQuantity) {
         Get.snackbar(
@@ -285,20 +275,10 @@ class CashierController extends GetxController {
 
     // Vérifier le stock disponible
     if (item.product.trackStock) {
-      double requiredQuantity = newQuantity.toDouble();
-      if (item.portion != null) {
-        requiredQuantity = newQuantity * item.portion!.quantity;
-      }
-
-      double availableStock;
-      if (item.product.isBulkProduct &&
-          item.product.bulkTotalQuantity != null) {
-        availableStock =
-            (item.product.stockQuantity * item.product.bulkTotalQuantity!) +
-            (item.product.currentUnitRemaining ?? 0);
-      } else {
-        availableStock = item.product.stockQuantity.toDouble();
-      }
+      final requiredQuantity =
+          newQuantity * (item.portion?.quantity ?? 1) +
+          _stockRequiredInCart(item.product.id, exceptIndex: index);
+      final availableStock = availableProductStock(item.product);
 
       if (availableStock < requiredQuantity) {
         Get.snackbar(
@@ -315,6 +295,17 @@ class CashierController extends GetxController {
       quantity: newQuantity,
       portion: item.portion,
     );
+  }
+
+  double _stockRequiredInCart(int? productId, {int? exceptIndex}) {
+    var required = 0.0;
+    for (var index = 0; index < cashierCart.length; index++) {
+      final item = cashierCart[index];
+      if (index != exceptIndex && item.product.id == productId) {
+        required += item.quantity * (item.portion?.quantity ?? 1);
+      }
+    }
+    return required;
   }
 
   /// Supprime un article du panier

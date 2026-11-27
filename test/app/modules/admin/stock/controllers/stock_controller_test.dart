@@ -14,7 +14,13 @@ class TestStockController extends StockController {
   void onInit() {}
 }
 
-class TestProductRepository extends ProductRepository {}
+class TestProductRepository extends ProductRepository {
+  final products = <Product>[];
+
+  @override
+  Future<List<dynamic>> getAllProducts({bool forceRefresh = false}) async =>
+      products;
+}
 
 class TestStockRepository extends StockRepository {}
 
@@ -94,5 +100,28 @@ void main() {
     expect(controller.getStockColor(low).toARGB32(), 0xFFFF9800);
     expect(controller.getStockColor(good).toARGB32(), 0xFF4CAF50);
     expect(controller.getStockColor(untracked).toARGB32(), 0xFF9E9E9E);
+  });
+
+  test('tient compte de l’unité entamée dans le statut et les alertes', () async {
+    final opened = product(1, 'Entamé', stock: 0, minimum: 1)
+      ..isBulkProduct = true
+      ..bulkTotalQuantity = 6
+      ..currentUnitRemaining = 1;
+    final aboveThreshold = product(2, 'Disponible', stock: 1, minimum: 1)
+      ..isBulkProduct = true
+      ..bulkTotalQuantity = 6
+      ..currentUnitRemaining = 1;
+    final empty = opened.copyWith(id: 3, currentUnitRemaining: 0);
+    final untracked = opened.copyWith(id: 4, trackStock: false);
+    final repository = Get.find<ProductRepository>() as TestProductRepository;
+    repository.products.addAll([opened, aboveThreshold, empty, untracked]);
+
+    await controller.loadData();
+
+    expect(controller.getStockStatus(opened), 'Stock faible');
+    expect(controller.getStockColor(opened).toARGB32(), 0xFFFF9800);
+    expect(controller.getStockStatus(aboveThreshold), 'Stock OK');
+    expect(controller.getStockStatus(empty), 'Rupture');
+    expect(controller.lowStockProducts, [opened, empty]);
   });
 }

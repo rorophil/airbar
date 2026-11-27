@@ -77,14 +77,22 @@ Portions :
 ### Stock en unités complètes
 Le stock est géré en nombre d'unités complètes (ex: nombre de fûts).
 - Stock = 5 signifie 5 fûts de 6 litres = 30 litres disponibles
+- Le stock total comprend aussi le reste éventuel de l'unité entamée :
+  `(unités complètes × quantité par unité) + quantité restante`.
+
+En caisse, la vérification tient compte de toutes les lignes du panier pour
+un même produit, y compris lorsque plusieurs tailles de portions sont choisies.
+Elle est désactivée pour les produits dont le stock n'est pas géré.
+En boutique comme en caisse, une portion peut être sélectionnée même s'il n'y
+a plus d'unité complète, tant qu'il reste du produit dans l'unité entamée.
+Pour les alertes, le seuil exprimé en unités complètes est converti dans l'unité
+de mesure du produit et comparé au stock total, y compris l'unité entamée.
 
 ### Déduction lors de la vente
 Lors de la vente d'une portion :
 - Le système calcule combien de "quantité totale" a été consommée
 - Exemple : vente de 10 x 25cl = 2.5 litres consommés
 - Si c'était le seul fût entamé : reste 3.5 litres (soit 58% d'un fût)
-
-*Note : La gestion détaillée du stock partiel sera implémentée dans une future mise à jour.*
 
 ## Structure technique
 

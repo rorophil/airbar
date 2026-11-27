@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../core/values/app_colors.dart';
+import '../../../utils/product_stock.dart';
 import 'batch_billing_controller.dart';
 
 class BatchBillingView extends GetView<BatchBillingController> {
@@ -328,9 +329,7 @@ class BatchBillingView extends GetView<BatchBillingController> {
       );
     }
 
-    final available = product.isBulkProduct
-        ? product.stockQuantity * capacity! + (remaining ?? 0)
-        : product.stockQuantity.toDouble();
+    final available = availableProductStock(product);
     if (!available.isFinite) {
       return Text(
         'Stock invalide : vérifiez la configuration du produit.',

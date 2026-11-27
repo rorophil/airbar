@@ -45,6 +45,20 @@ class ProductPortionRepository {
     }
   }
 
+  Future<void> loadBulkProductPortions(
+    Iterable<Product> products,
+    Map<int, List<ProductPortion>> destination,
+  ) async {
+    for (final product in products) {
+      final id = product.id;
+      if (product.isBulkProduct && id != null) {
+        destination[id] = List<ProductPortion>.from(
+          await getProductPortions(id),
+        );
+      }
+    }
+  }
+
   /// Récupère une portion par son ID
   ///
   /// [portionId] L'ID de la portion

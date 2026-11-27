@@ -7,6 +7,7 @@ import '../../../../data/repositories/product_portion_repository.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../routes/app_routes.dart';
 import '../../../../core/values/app_colors.dart';
+import '../../../../utils/product_stock.dart';
 
 /// Classe helper pour associer un CartItem avec ses détails produit
 ///
@@ -222,9 +223,7 @@ class CartController extends GetxController {
         if (item.product!.isBulkProduct &&
             item.product!.bulkTotalQuantity != null) {
           // Produits en vrac: total = (unités complètes × capacité) + unité entamée
-          availableStock =
-              (item.product!.stockQuantity * item.product!.bulkTotalQuantity!) +
-              (item.product!.currentUnitRemaining ?? 0.0);
+          availableStock = availableProductStock(item.product!);
 
           if (availableStock < requiredStock) {
             Get.snackbar(

@@ -47,7 +47,13 @@ class ProductRepository {
       if (!forceRefresh) {
         final cached = _storageService.read(AppConstants.keyProducts);
         if (cached != null) {
-          return cached as List<dynamic>;
+          return (cached as List<dynamic>)
+              .map(
+                (item) => item is Product
+                    ? item
+                    : Product.fromJson(Map<String, dynamic>.from(item as Map)),
+              )
+              .toList();
         }
       }
 
@@ -102,27 +108,8 @@ class ProductRepository {
   /// que les produits disponibles à l'achat.
   Future<List<dynamic>> getActiveProducts({bool forceRefresh = false}) async {
     try {
-      // Tentative de filtrage depuis le cache
-      if (!forceRefresh) {
-        final cached = _storageService.read(AppConstants.keyProducts);
-        if (cached != null) {
-          // Filtrage des produits actifs uniquement
-          return (cached as List<dynamic>)
-              .where((p) => p.isActive == true)
-              .toList();
-        }
-      }
-
-      // Appel serveur avec filtre activeOnly
-      final products = await _client.product.getAllProducts(
-        includeDeleted: false,
-        activeOnly: true,
-      );
-
-      // Cache du résultat pour économiser les appels futurs
-      _storageService.write(AppConstants.keyProducts, products);
-
-      return products;
+      final products = await getAllProducts(forceRefresh: forceRefresh);
+      return products.where((product) => product.isActive == true).toList();
     } catch (e) {
       print('Get active products error: $e');
       rethrow;

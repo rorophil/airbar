@@ -5,6 +5,7 @@ import '../../../../data/repositories/stock_repository.dart';
 import '../../../../data/repositories/product_repository.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../utils/product_stock.dart';
 
 /// Controller du module de gestion du stock (Admin)
 ///
@@ -69,8 +70,8 @@ class StockController extends GetxController {
 
       // Filter products with low stock (only for products with stock tracking enabled)
       lowStockProducts.value = products.where((product) {
-        return product.trackStock &&
-            product.stockQuantity <= product.minStockAlert;
+        final level = productStockLevel(product);
+        return level == ProductStockLevel.low || level == ProductStockLevel.out;
       }).toList();
 
       filterProducts();
@@ -158,30 +159,22 @@ class StockController extends GetxController {
 
   /// Get stock status
   String getStockStatus(Product product) {
-    if (!product.trackStock) {
-      return 'Stock non géré';
-    }
-    if (product.stockQuantity == 0) {
-      return 'Rupture';
-    } else if (product.stockQuantity <= product.minStockAlert) {
-      return 'Stock faible';
-    } else {
-      return 'Stock OK';
-    }
+    return switch (productStockLevel(product)) {
+      ProductStockLevel.untracked => 'Stock non géré',
+      ProductStockLevel.out => 'Rupture',
+      ProductStockLevel.low => 'Stock faible',
+      ProductStockLevel.good => 'Stock OK',
+    };
   }
 
   /// Get stock color
   Color getStockColor(Product product) {
-    if (!product.trackStock) {
-      return const Color(0xFF9E9E9E); // Grey - Stock not tracked
-    }
-    if (product.stockQuantity == 0) {
-      return const Color(0xFFF44336); // Red
-    } else if (product.stockQuantity <= product.minStockAlert) {
-      return const Color(0xFFFF9800); // Orange
-    } else {
-      return const Color(0xFF4CAF50); // Green
-    }
+    return switch (productStockLevel(product)) {
+      ProductStockLevel.untracked => const Color(0xFF9E9E9E),
+      ProductStockLevel.out => const Color(0xFFF44336),
+      ProductStockLevel.low => const Color(0xFFFF9800),
+      ProductStockLevel.good => const Color(0xFF4CAF50),
+    };
   }
 
   /// Refresh data

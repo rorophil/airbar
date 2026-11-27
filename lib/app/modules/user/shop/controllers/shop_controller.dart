@@ -6,6 +6,7 @@ import '../../../../data/repositories/category_repository.dart';
 import '../../../../data/repositories/cart_repository.dart';
 import '../../../../data/repositories/product_portion_repository.dart';
 import '../../../../services/auth_service.dart';
+import '../../../../utils/product_stock.dart';
 
 /// Controller du module Shop (Boutique utilisateur)
 ///
@@ -98,11 +99,14 @@ class ShopController extends GetxController {
       categories.assignAll(List<ProductCategory>.from(results[0]));
       allProducts.assignAll(List<Product>.from(results[1]));
 
-      // Chargement des portions pour les produits en vrac
-      await _loadPortionsForBulkProducts();
-
       // Filtre initial (affiche tous les produits)
       filterProducts();
+
+      // Chargement des portions pour les produits en vrac
+      await _portionRepository.loadBulkProductPortions(
+        allProducts,
+        productPortions,
+      );
     } catch (e) {
       Get.snackbar(
         'Erreur',
@@ -111,31 +115,6 @@ class ShopController extends GetxController {
       );
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  /// Charger les portions pour les produits en vrac
-  ///
-  /// Pour chaque produit avec isBulkProduct = true, charge la liste
-  /// des portions disponibles (ex: 25cl, 50cl, 1L pour la bière).
-  ///
-  /// Stocke le résultat dans productPortions[productId].
-  Future<void> _loadPortionsForBulkProducts() async {
-    try {
-      // Récupération de tous les produits en vrac
-      final bulkProducts = allProducts.where((p) => p.isBulkProduct).toList();
-
-      // Chargement des portions pour chaque produit
-      for (final product in bulkProducts) {
-        if (product.id != null) {
-          final portions = await _portionRepository.getProductPortions(
-            product.id!,
-          );
-          productPortions[product.id!] = List<ProductPortion>.from(portions);
-        }
-      }
-    } catch (e) {
-      print('Error loading portions: $e');
     }
   }
 
@@ -253,6 +232,15 @@ class ShopController extends GetxController {
         return;
       }
 
+      if (quantity <= 0) {
+        Get.snackbar(
+          'Quantité invalide',
+          'La quantité doit être supérieure à zéro',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+
       // Calcul du stock requis (quantité réelle nécessaire)
       double requiredStock = quantity.toDouble();
 
@@ -260,14 +248,22 @@ class ShopController extends GetxController {
         // Pour les produits en vrac avec portions:
         // requiredStock = nombre de portions × quantité par portion
         // Ex: 2 portions de 50cl = 2 × 0.5L = 1.0L requis
-        final portions = getPortionsForProduct(product.id!);
+        final portions = product.id == null
+            ? <ProductPortion>[]
+            : getPortionsForProduct(product.id!);
         final portion = portions.firstWhereOrNull(
           (p) => p.id == productPortionId,
         );
 
-        if (portion != null) {
-          requiredStock = quantity * portion.quantity;
+        if (portion == null) {
+          Get.snackbar(
+            'Portion indisponible',
+            'Cette portion n’est pas disponible pour ce produit',
+            snackPosition: SnackPosition.BOTTOM,
+          );
+          return;
         }
+        requiredStock = quantity * portion.quantity;
       }
 
       // Calcul du stock total disponible
@@ -278,9 +274,7 @@ class ShopController extends GetxController {
       } else if (product.isBulkProduct && product.bulkTotalQuantity != null) {
         // Produits en vrac: total = (unités complètes × capacité) + unité entamée
         // Ex: 5 fûts de 6L + 4.25L ouvert = (5 × 6) + 4.25 = 34.25L
-        availableStock =
-            (product.stockQuantity * product.bulkTotalQuantity!) +
-            (product.currentUnitRemaining ?? 0.0);
+        availableStock = availableProductStock(product);
 
         // Vérification du stock disponible
         if (availableStock < requiredStock) {

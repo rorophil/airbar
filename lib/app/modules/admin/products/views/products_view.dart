@@ -5,6 +5,7 @@ import 'package:airbar_backend_client/airbar_backend_client.dart';
 import '../controllers/products_controller.dart';
 import '../../../../core/values/app_colors.dart';
 import '../../../../core/values/app_strings.dart';
+import '../../../../utils/product_stock.dart';
 
 /// Vue du module de gestion des produits (Admin)
 ///
@@ -189,13 +190,12 @@ class _ProductCard extends GetView<ProductsController> {
 
   @override
   Widget build(BuildContext context) {
-    final stockColor = !product.trackStock
-        ? AppColors.textHint
-        : product.stockQuantity == 0
-        ? AppColors.stockOut
-        : product.stockQuantity <= product.minStockAlert
-        ? AppColors.stockLow
-        : AppColors.stockOk;
+    final stockColor = switch (productStockLevel(product)) {
+      ProductStockLevel.untracked => AppColors.textHint,
+      ProductStockLevel.out => AppColors.stockOut,
+      ProductStockLevel.low => AppColors.stockLow,
+      ProductStockLevel.good => AppColors.stockOk,
+    };
 
     return Card(
       elevation: 2,

@@ -40,7 +40,7 @@ class UserRepository {
   /// Returns: Les données complètes de l'utilisateur
   ///
   /// Throws: Exception si l'utilisateur n'existe pas ou erreur serveur
-  Future<dynamic> getUserById(int userId) async {
+  Future<User?> getUserById(int userId) async {
     try {
       return await _client.user.getUserById(userId);
     } catch (e) {
