@@ -23,6 +23,8 @@ class DashboardController extends GetxController {
   /// Service d'authentification (utilisateur connecté)
   final AuthService _authService = Get.find();
 
+  void goToBatchBilling() => Get.toNamed(AppRoutes.ADMIN_BATCH_BILLING);
+
   /// Naviguer vers la gestion des utilisateurs
   void goToUsers() {
     Get.toNamed(AppRoutes.ADMIN_USERS);
