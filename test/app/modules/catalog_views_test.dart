@@ -193,7 +193,7 @@ void main() {
         }
         await showView(
           tester,
-          cashier ? const CashierView() : const ShopView(),
+          cashier ? CashierView() : ShopView(),
         );
         await tester.tap(find.text('Eau'));
         await tester.pumpAndSettle();
@@ -232,7 +232,7 @@ void main() {
           }
           await showView(
             tester,
-            cashier ? const CashierView() : const ShopView(),
+            cashier ? CashierView() : ShopView(),
             size: size,
           );
           expect(
@@ -290,7 +290,7 @@ void main() {
           }
           await showView(
             tester,
-            cashier ? const CashierView() : const ShopView(),
+            cashier ? CashierView() : ShopView(),
           );
           final cartIcon = tester.widget<Icon>(
             find.descendant(

@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../core/values/app_colors.dart';
 import '../utils/product_stock.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 Color _stockColor(Product product) {
   return switch (productStockLevel(product)) {
@@ -15,14 +16,16 @@ Color _stockColor(Product product) {
 }
 
 class ProductCatalogCard extends StatelessWidget {
-  const ProductCatalogCard({
+  ProductCatalogCard({
     super.key,
     required this.product,
     required this.icon,
     required this.iconBackgroundColor,
     required this.disabledColor,
     required this.onTap,
-  });
+  }) {
+    Trace.create('ProductCatalogCard');
+  }
 
   final Product product;
   final IconData icon;
@@ -32,6 +35,7 @@ class ProductCatalogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('ProductCatalogCard', 'build');
     return Card(
       elevation: 3,
       margin: EdgeInsets.only(bottom: 12.h),
@@ -139,7 +143,7 @@ class ProductCatalogCard extends StatelessWidget {
 }
 
 class BulkProductCatalogCard extends StatelessWidget {
-  const BulkProductCatalogCard({
+  BulkProductCatalogCard({
     super.key,
     required this.product,
     required this.portions,
@@ -147,7 +151,9 @@ class BulkProductCatalogCard extends StatelessWidget {
     required this.iconBackgroundColor,
     required this.disabledColor,
     required this.onPortionTap,
-  });
+  }) {
+    Trace.create('BulkProductCatalogCard');
+  }
 
   final Product product;
   final List<ProductPortion> portions;
@@ -158,6 +164,7 @@ class BulkProductCatalogCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('BulkProductCatalogCard', 'build');
     final activePortions = portions.where((p) => p.isActive).toList();
 
     return Card(

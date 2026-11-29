@@ -14,16 +14,14 @@ class PdfReceiptService {
     ReceiptFontLoader? regularFontLoader,
     ReceiptFontLoader? boldFontLoader,
   }) : _regularFontLoader = regularFontLoader ?? PdfGoogleFonts.robotoRegular,
-       _boldFontLoader = boldFontLoader ?? PdfGoogleFonts.robotoBold;
+       _boldFontLoader = boldFontLoader ?? PdfGoogleFonts.robotoBold {
+    Trace.create('PdfReceiptService');
+  }
 
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
   final NumberFormat _numberFormat = NumberFormat('#,##0.00', 'fr_FR');
   final ReceiptFontLoader _regularFontLoader;
   final ReceiptFontLoader _boldFontLoader;
-
-  PdfReceiptService() {
-    Trace.create('PdfReceiptService');
-  }
 
   /// Formate un montant avec le symbole € après
   String _formatCurrency(double amount) {

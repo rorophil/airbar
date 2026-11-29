@@ -6,13 +6,17 @@ import '../../../core/values/app_colors.dart';
 import '../../../widgets/product_catalog_card.dart';
 import '../../../widgets/product_details_sheet.dart';
 import '../../../widgets/product_portion_dialog.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 /// Vue principale du module Caisse
 class CashierView extends GetView<CashierController> {
-  const CashierView({Key? key}) : super(key: key);
+  CashierView({Key? key}) : super(key: key) {
+    Trace.create('CashierView');
+  }
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('CashierView', 'build');
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -358,6 +362,7 @@ class CashierView extends GetView<CashierController> {
   /// - Bouton "+": Augmente la quantité
   /// - Bouton poubelle: Supprime l'article du panier
   Widget _buildCartItem(CashSaleItem item, int index) {
+    Trace.call('CashierView', '_buildCartItem');
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
       padding: EdgeInsets.all(8.w),

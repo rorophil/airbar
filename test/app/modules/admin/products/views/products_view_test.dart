@@ -53,7 +53,7 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(1200, 900),
-        builder: (_, child) => const GetMaterialApp(home: ProductsView()),
+        builder: (_, child) => GetMaterialApp(home: ProductsView()),
       ),
     );
     await tester.pumpAndSettle();

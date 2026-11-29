@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 import 'app_routes.dart';
 import 'middlewares/auth_middleware.dart';
 import 'middlewares/admin_middleware.dart';
@@ -147,8 +148,9 @@ class AppPages {
     ),
     GetPage(
       name: AppRoutes.ADMIN_BATCH_BILLING,
-      page: () => const BatchBillingView(),
+      page: () => BatchBillingView(),
       binding: BindingsBuilder(() {
+        Trace.call('BatchBillingBinding', 'dependencies');
         Get.lazyPut<BatchBillingController>(() => BatchBillingController());
       }),
       middlewares: [AdminMiddleware()],

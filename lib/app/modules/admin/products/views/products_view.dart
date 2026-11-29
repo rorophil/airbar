@@ -6,6 +6,7 @@ import '../controllers/products_controller.dart';
 import '../../../../core/values/app_colors.dart';
 import '../../../../core/values/app_strings.dart';
 import '../../../../utils/product_stock.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 /// Vue du module de gestion des produits (Admin)
 ///
@@ -42,10 +43,13 @@ import '../../../../utils/product_stock.dart';
 /// - Activer/Désactiver: toggle visibilité boutique
 /// - Supprimer: soft delete (isActive = false)
 class ProductsView extends GetView<ProductsController> {
-  const ProductsView({Key? key}) : super(key: key);
+  ProductsView({Key? key}) : super(key: key) {
+    Trace.create('ProductsView');
+  }
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('ProductsView', 'build');
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.products),
@@ -186,10 +190,13 @@ class ProductsView extends GetView<ProductsController> {
 class _ProductCard extends GetView<ProductsController> {
   final Product product;
 
-  const _ProductCard({required this.product});
+  _ProductCard({required this.product}) {
+    Trace.create('_ProductCard');
+  }
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('_ProductCard', 'build');
     final stockColor = switch (productStockLevel(product)) {
       ProductStockLevel.untracked => AppColors.textHint,
       ProductStockLevel.out => AppColors.stockOut,

@@ -14,19 +14,34 @@ import '../../../data/repositories/transaction_repository.dart';
 import '../../../data/repositories/user_repository.dart';
 import '../../../services/auth_service.dart';
 import '../../../services/server_config_service.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 class BillingSelection {
-  BillingSelection(this.userId, this.product, this.portion, this.quantity);
+  BillingSelection(this.userId, this.product, this.portion, this.quantity) {
+    Trace.create('BillingSelection');
+  }
   final int userId;
   final Product product;
   final ProductPortion? portion;
   final int quantity;
-  double get price => portion?.price ?? product.price;
-  String get name =>
-      portion == null ? product.name : '${product.name} - ${portion!.name}';
+  double get price {
+    Trace.call('BillingSelection', 'price');
+    return portion?.price ?? product.price;
+  }
+
+  String get name {
+    Trace.call('BillingSelection', 'name');
+    return portion == null
+        ? product.name
+        : '${product.name} - ${portion!.name}';
+  }
 }
 
 class BatchBillingController extends GetxController {
+  BatchBillingController() {
+    Trace.create('BatchBillingController');
+  }
+
   static const _pendingKey = 'pending_batch_billing_v1';
   final users = <User>[].obs;
   final products = <Product>[].obs;
@@ -48,10 +63,18 @@ class BatchBillingController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    Trace.call('BatchBillingController', 'onInit');
     load();
   }
 
+  @override
+  void onClose() {
+    Trace.dispose('BatchBillingController');
+    super.onClose();
+  }
+
   Future<void> load() async {
+    Trace.call('BatchBillingController', 'load');
     loading.value = true;
     error.value = '';
     try {
@@ -96,6 +119,7 @@ class BatchBillingController extends GetxController {
   }
 
   void toggleUser(int id, bool enabled) {
+    Trace.call('BatchBillingController', 'toggleUser');
     if (membersLocked.value || pending.value != null || processing.value) {
       return;
     }
@@ -107,6 +131,7 @@ class BatchBillingController extends GetxController {
   }
 
   Future<void> add(Product product, ProductPortion? portion) async {
+    Trace.call('BatchBillingController', 'add');
     if (pending.value != null || processing.value || _confirmingMembers) return;
     if (selected.isEmpty) {
       Get.snackbar('Sélection requise', 'Cochez au moins un membre.');
@@ -171,6 +196,7 @@ class BatchBillingController extends GetxController {
   }
 
   Future<void> resetSelections() async {
+    Trace.call('BatchBillingController', 'resetSelections');
     if (pending.value != null ||
         processing.value ||
         _confirmingMembers ||
@@ -208,6 +234,7 @@ class BatchBillingController extends GetxController {
   }
 
   void changeQuantity(BillingSelection line, int change) {
+    Trace.call('BatchBillingController', 'changeQuantity');
     if (pending.value != null || processing.value) return;
     final index = selections.indexOf(line);
     if (index < 0) return;
@@ -223,18 +250,26 @@ class BatchBillingController extends GetxController {
     }
   }
 
-  double userTotal(int userId) => selections
-      .where((line) => line.userId == userId)
-      .fold(0.0, (total, line) => total + line.price * line.quantity);
+  double userTotal(int userId) {
+    Trace.call('BatchBillingController', 'userTotal');
+    return selections
+        .where((line) => line.userId == userId)
+        .fold(0.0, (total, line) => total + line.price * line.quantity);
+  }
 
-  double stockRequired(int productId) => selections
-      .where((line) => line.product.id == productId)
-      .fold(
-        0.0,
-        (total, line) => total + line.quantity * (line.portion?.quantity ?? 1),
-      );
+  double stockRequired(int productId) {
+    Trace.call('BatchBillingController', 'stockRequired');
+    return selections
+        .where((line) => line.product.id == productId)
+        .fold(
+          0.0,
+          (total, line) =>
+              total + line.quantity * (line.portion?.quantity ?? 1),
+        );
+  }
 
   Future<void> confirm({bool cancelPending = false}) async {
+    Trace.call('BatchBillingController', 'confirm');
     if (processing.value) return;
     final current = pending.value;
     if (current == null &&

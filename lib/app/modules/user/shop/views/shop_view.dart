@@ -7,6 +7,7 @@ import '../../../../core/values/app_strings.dart';
 import '../../../../widgets/product_catalog_card.dart';
 import '../../../../widgets/product_details_sheet.dart';
 import '../../../../widgets/product_portion_dialog.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 /// Vue du module Shop (Boutique utilisateur)
 ///
@@ -31,10 +32,13 @@ import '../../../../widgets/product_portion_dialog.dart';
 /// - Si isBulkProduct = true, affiche les portions disponibles (25cl, 50cl, etc.)
 /// - Prix et stock affichés selon la portion sélectionnée
 class ShopView extends GetView<ShopController> {
-  const ShopView({Key? key}) : super(key: key);
+  ShopView({Key? key}) : super(key: key) {
+    Trace.create('ShopView');
+  }
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('ShopView', 'build');
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: kToolbarHeight + 40.h,

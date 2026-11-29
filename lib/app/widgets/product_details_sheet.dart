@@ -7,6 +7,7 @@ import 'package:get/get.dart';
 import '../core/values/app_colors.dart';
 import '../core/values/app_strings.dart';
 import '../utils/product_stock.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 void showProductDetailsSheet(
   BuildContext context, {
@@ -15,6 +16,7 @@ void showProductDetailsSheet(
   required Color portionBorderColor,
   required void Function(int quantity, int? portionId) onAdd,
 }) {
+  Trace.call('ProductDetailsSheet', 'showProductDetailsSheet');
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
@@ -34,12 +36,14 @@ void showProductDetailsSheet(
 }
 
 class _ProductDetailsSheet extends StatefulWidget {
-  const _ProductDetailsSheet({
+  _ProductDetailsSheet({
     required this.product,
     required this.portions,
     required this.portionBorderColor,
     required this.onAdd,
-  });
+  }) {
+    Trace.create('_ProductDetailsSheet');
+  }
 
   final Product product;
   final List<ProductPortion> portions;
@@ -57,7 +61,14 @@ class _ProductDetailsSheetState extends State<_ProductDetailsSheet> {
   Product get product => widget.product;
 
   @override
+  void initState() {
+    super.initState();
+    Trace.create('_ProductDetailsSheetState');
+  }
+
+  @override
   void dispose() {
+    Trace.dispose('_ProductDetailsSheetState');
     quantityController.dispose();
     selectedPortion.close();
     super.dispose();
@@ -65,6 +76,7 @@ class _ProductDetailsSheetState extends State<_ProductDetailsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('_ProductDetailsSheetState', 'build');
     if (product.isBulkProduct) {
       return _buildBulkProductSheet();
     }
@@ -73,6 +85,7 @@ class _ProductDetailsSheetState extends State<_ProductDetailsSheet> {
   }
 
   Widget _buildRegularProductSheet() {
+    Trace.call('_ProductDetailsSheetState', '_buildRegularProductSheet');
     return Padding(
       padding: EdgeInsets.all(24.w),
       child: SingleChildScrollView(
@@ -187,6 +200,7 @@ class _ProductDetailsSheetState extends State<_ProductDetailsSheet> {
   }
 
   Widget _buildBulkProductSheet() {
+    Trace.call('_ProductDetailsSheetState', '_buildBulkProductSheet');
     final portions = widget.portions;
 
     return Padding(

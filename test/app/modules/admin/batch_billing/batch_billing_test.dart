@@ -191,7 +191,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
 
     expect(
@@ -296,7 +296,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
 
     expect(
@@ -364,7 +364,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
 
     final memberSearch = find.widgetWithText(TextField, 'Rechercher un membre');
@@ -461,7 +461,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ListTile, 'Repas'));
     await tester.pumpAndSettle();
@@ -588,7 +588,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bière'));
     await tester.pumpAndSettle();
@@ -646,7 +646,7 @@ void main() {
     final repository =
         Get.put<TransactionRepository>(FakeTransactions()) as FakeTransactions;
     var controller = Get.put<BatchBillingController>(BatchBillingController());
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
     expect(categories.refreshes, [true]);
     expect(controller.categories.single.name, 'Repas');
@@ -705,7 +705,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     Get.delete<BatchBillingController>(force: true);
     controller = Get.put<BatchBillingController>(BatchBillingController());
-    await tester.pumpWidget(const GetMaterialApp(home: BatchBillingView()));
+    await tester.pumpWidget(GetMaterialApp(home: BatchBillingView()));
     await tester.pumpAndSettle();
     expect(controller.pending.value, isNotNull);
     expect(find.text('Membre Test — Repas'), findsOneWidget);

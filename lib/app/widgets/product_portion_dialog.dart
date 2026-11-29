@@ -5,6 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 import '../core/values/app_colors.dart';
+import 'package:airbar/app/core/utils/trace_logger.dart';
 
 void showProductPortionDialog(
   BuildContext context, {
@@ -12,6 +13,7 @@ void showProductPortionDialog(
   required ProductPortion portion,
   required ValueChanged<int> onAdd,
 }) {
+  Trace.call('ProductPortionDialog', 'showProductPortionDialog');
   showDialog<void>(
     context: context,
     builder: (_) =>
@@ -20,11 +22,13 @@ void showProductPortionDialog(
 }
 
 class _ProductPortionDialog extends StatefulWidget {
-  const _ProductPortionDialog({
+  _ProductPortionDialog({
     required this.product,
     required this.portion,
     required this.onAdd,
-  });
+  }) {
+    Trace.create('_ProductPortionDialog');
+  }
 
   final Product product;
   final ProductPortion portion;
@@ -38,13 +42,21 @@ class _ProductPortionDialogState extends State<_ProductPortionDialog> {
   final _quantityController = TextEditingController(text: '1');
 
   @override
+  void initState() {
+    super.initState();
+    Trace.create('_ProductPortionDialogState');
+  }
+
+  @override
   void dispose() {
+    Trace.dispose('_ProductPortionDialogState');
     _quantityController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    Trace.call('_ProductPortionDialogState', 'build');
     final product = widget.product;
     final portion = widget.portion;
     return AlertDialog(

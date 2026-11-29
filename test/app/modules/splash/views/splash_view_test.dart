@@ -37,7 +37,7 @@ void main() {
   testWidgets('affiche l’identité de l’application et son chargement', (
     tester,
   ) async {
-    await tester.pumpWidget(const GetMaterialApp(home: SplashView()));
+    await tester.pumpWidget(GetMaterialApp(home: SplashView()));
 
     expect(find.text(AppStrings.appName), findsOneWidget);
     expect(find.text(AppStrings.appTagLine), findsOneWidget);
