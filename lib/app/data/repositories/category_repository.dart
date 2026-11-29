@@ -52,7 +52,15 @@ class CategoryRepository {
       if (!forceRefresh) {
         final cached = _storageService.read(AppConstants.keyCategories);
         if (cached != null) {
-          return cached as List<dynamic>;
+          return (cached as List<dynamic>)
+              .map(
+                (item) => item is ProductCategory
+                    ? item
+                    : ProductCategory.fromJson(
+                        Map<String, dynamic>.from(item as Map),
+                      ),
+              )
+              .toList();
         }
       }
 
@@ -86,10 +94,12 @@ class CategoryRepository {
       final categories = await getAllCategories();
 
       // Filtrage pour trouver la catégorie recherchée
-      return categories.firstWhere(
-        (cat) => cat.id == categoryId,
-        orElse: () => null,
-      );
+      for (final category in categories) {
+        if (category.id == categoryId) {
+          return category;
+        }
+      }
+      return null;
     } catch (e) {
       print('Get category by ID error: $e');
       rethrow;

@@ -29,7 +29,8 @@ class CashierCheckoutController extends GetxController {
 
   // Getters
   bool get canProceed =>
-      pin.value.length == 4 && selectedPaymentMethod.value != null;
+      RegExp(r'^\d{4}$').hasMatch(pin.value) &&
+      selectedPaymentMethod.value != null;
 
   int get sellerId => _authService.currentUser.value!.id!;
 

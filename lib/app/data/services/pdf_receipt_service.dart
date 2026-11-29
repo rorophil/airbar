@@ -7,9 +7,19 @@ import 'package:printing/printing.dart';
 import 'package:airbar/app/core/utils/trace_logger.dart';
 
 /// Service de génération de reçus PDF pour les ventes caisse
+typedef ReceiptFontLoader = Future<pw.Font> Function();
+
 class PdfReceiptService {
+  PdfReceiptService({
+    ReceiptFontLoader? regularFontLoader,
+    ReceiptFontLoader? boldFontLoader,
+  }) : _regularFontLoader = regularFontLoader ?? PdfGoogleFonts.robotoRegular,
+       _boldFontLoader = boldFontLoader ?? PdfGoogleFonts.robotoBold;
+
   final DateFormat _dateFormat = DateFormat('dd/MM/yyyy HH:mm');
   final NumberFormat _numberFormat = NumberFormat('#,##0.00', 'fr_FR');
+  final ReceiptFontLoader _regularFontLoader;
+  final ReceiptFontLoader _boldFontLoader;
 
   PdfReceiptService() {
     Trace.create('PdfReceiptService');
@@ -31,8 +41,8 @@ class PdfReceiptService {
     final pdf = pw.Document();
 
     // Charger les polices avec support Unicode
-    final fontRegular = await PdfGoogleFonts.robotoRegular();
-    final fontBold = await PdfGoogleFonts.robotoBold();
+    final fontRegular = await _regularFontLoader();
+    final fontBold = await _boldFontLoader();
 
     // Récupérer les items de la transaction
     // Note: Dans une implémentation complète, il faudrait ajouter

@@ -260,6 +260,7 @@ class ProductFormController extends GetxController {
           bulkTotalQuantity: bulkTotalQuantity,
           currentUnitRemaining: currentUnitRemaining,
           trackStock: trackStock.value,
+          expectedUpdatedAt: productToEdit!.updatedAt,
         );
 
         // Update portions if bulk product
@@ -341,7 +342,9 @@ class ProductFormController extends GetxController {
     } catch (e) {
       Get.snackbar(
         'Erreur',
-        'Impossible de sauvegarder le produit: $e',
+        e is BusinessException
+            ? e.message
+            : 'Impossible de sauvegarder le produit: $e',
         snackPosition: SnackPosition.BOTTOM,
       );
     } finally {

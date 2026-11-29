@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:airbar_backend_client/airbar_backend_client.dart';
 import 'package:airbar/app/core/utils/trace_logger.dart';
 import '../../../../data/repositories/user_repository.dart';
+import '../../../../services/auth_service.dart';
 import 'users_controller.dart';
 
 /// Controller d'ajustement de solde utilisateur (Admin)
@@ -22,12 +23,13 @@ import 'users_controller.dart';
 /// 2. Saisie du montant (+ ou -) et notes optionnelles
 /// 3. Validation et appel repository.creditAccount()
 /// 4. Création automatique d'une transaction (type: credit)
-/// 5. Rechargement de UsersController
-/// 6. Message succès avec opération ("crédité de" ou "débité de")
+/// 5. Rafraîchissement du compte connecté s'il a été ajusté
+/// 6. Rechargement de UsersController et affichage du résultat
 ///
 /// Note: L'endpoint backend vérifie que le solde final ne soit pas négatif.
 class UserCreditController extends GetxController {
   final UserRepository _userRepository = Get.find();
+  final AuthService _authService = Get.find();
 
   final amountController = TextEditingController();
   final notesController = TextEditingController();
@@ -85,6 +87,23 @@ class UserCreditController extends GetxController {
             : notesController.text.trim(),
       );
 
+      final currentUser = _authService.currentUser.value;
+      final isCurrentUser = currentUser != null && currentUser.id == user!.id;
+      var refreshFailed = false;
+      if (isCurrentUser) {
+        try {
+          final refreshedUser = await _userRepository.getUserById(user!.id!);
+          if (refreshedUser == null) {
+            refreshFailed = true;
+          } else if (_authService.currentUser.value?.id == currentUser.id) {
+            _authService.setUser(refreshedUser);
+          }
+        } catch (e) {
+          debugPrint('Erreur de rafraîchissement du solde: $e');
+          refreshFailed = true;
+        }
+      }
+
       // Reload users list
       try {
         Get.find<UsersController>().loadUsers();
@@ -99,7 +118,8 @@ class UserCreditController extends GetxController {
       final operation = amount > 0 ? 'crédité de' : 'débité de';
       Get.snackbar(
         'Succès',
-        'Compte $operation ${amount.abs().toStringAsFixed(2)} €',
+        'Compte $operation ${amount.abs().toStringAsFixed(2)} €'
+            '${refreshFailed ? '. Nouveau solde indisponible : ouvrez le panier pour le rafraîchir.' : ''}',
         backgroundColor: Colors.green,
         colorText: Colors.white,
         snackPosition: SnackPosition.BOTTOM,

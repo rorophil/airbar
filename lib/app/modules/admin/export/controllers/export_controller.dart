@@ -7,6 +7,7 @@ import '../../../../data/repositories/transaction_repository.dart';
 import '../../../../data/repositories/user_repository.dart';
 import '../../../../data/repositories/product_repository.dart';
 import '../../../../data/repositories/category_repository.dart';
+import '../../../../utils/product_stock.dart';
 import '../utils/file_saver.dart' as file_saver;
 
 /// Controller du module d'export de données (Admin)
@@ -218,10 +219,8 @@ class ExportController extends GetxController {
 
         // For bulk products, calculate total available stock
         if (p.isBulkProduct && p.bulkTotalQuantity != null) {
-          final totalStock =
-              (p.stockQuantity * p.bulkTotalQuantity!) +
-              (p.currentUnitRemaining ?? 0);
-          final alertThreshold = p.minStockAlert * p.bulkTotalQuantity!;
+          final totalStock = availableProductStock(p);
+          final alertThreshold = productStockAlertThreshold(p);
           return totalStock <= alertThreshold;
         }
 
@@ -425,10 +424,8 @@ class ExportController extends GetxController {
       // Stock fields are only meaningful when stock tracking is enabled
       if (product.trackStock) {
         if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-          final totalStock =
-              (product.stockQuantity * product.bulkTotalQuantity!) +
-              (product.currentUnitRemaining ?? 0);
-          final threshold = product.minStockAlert * product.bulkTotalQuantity!;
+          final totalStock = availableProductStock(product);
+          final threshold = productStockAlertThreshold(product);
           currentStock =
               '${totalStock.toStringAsFixed(2)} ${product.bulkUnit ?? ""}';
           alertThreshold =
@@ -509,9 +506,7 @@ class ExportController extends GetxController {
       // Calculate current stock display
       String currentStock;
       if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-        final totalStock =
-            (product.stockQuantity * product.bulkTotalQuantity!) +
-            (product.currentUnitRemaining ?? 0);
+        final totalStock = availableProductStock(product);
         currentStock =
             '${totalStock.toStringAsFixed(2)} ${product.bulkUnit ?? ""}';
       } else {
@@ -521,7 +516,7 @@ class ExportController extends GetxController {
       // Alert threshold display
       String alertThreshold;
       if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-        final threshold = product.minStockAlert * product.bulkTotalQuantity!;
+        final threshold = productStockAlertThreshold(product);
         alertThreshold =
             '${threshold.toStringAsFixed(2)} ${product.bulkUnit ?? ""}';
       } else {
@@ -530,14 +525,11 @@ class ExportController extends GetxController {
 
       // Status
       String status;
-      if (product.stockQuantity == 0) {
+      if (availableProductStock(product) == 0) {
         status = 'RUPTURE';
       } else if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-        final totalStock =
-            (product.stockQuantity * product.bulkTotalQuantity!) +
-            (product.currentUnitRemaining ?? 0);
-        final alertThresholdValue =
-            product.minStockAlert * product.bulkTotalQuantity!;
+        final totalStock = availableProductStock(product);
+        final alertThresholdValue = productStockAlertThreshold(product);
         status = totalStock <= alertThresholdValue ? 'STOCK FAIBLE' : 'OK';
       } else {
         status = product.stockQuantity <= product.minStockAlert

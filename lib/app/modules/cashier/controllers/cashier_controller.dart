@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:airbar_backend_client/airbar_backend_client.dart';
-import 'package:airbar/app/core/utils/trace_logger.dart';
 import '../../../data/repositories/product_repository.dart';
 import '../../../data/repositories/category_repository.dart';
 import '../../../data/repositories/product_portion_repository.dart';
 import '../../../routes/app_routes.dart';
 import '../../../services/auth_service.dart';
+import '../../../utils/product_stock.dart';
 
 /// Classe représentant un article dans le panier de la caisse
 ///
@@ -42,30 +42,18 @@ class CashSaleItem {
   /// La portion sélectionnée (pour les produits en vrac uniquement)
   final ProductPortion? portion;
 
-  CashSaleItem({required this.product, required this.quantity, this.portion}) {
-    Trace.create('CashSaleItem');
-  }
+  CashSaleItem({required this.product, required this.quantity, this.portion});
 
   /// Prix effectif: prix de la portion si définie, sinon prix du produit
-  double get effectivePrice {
-    Trace.call('CashSaleItem', 'effectivePrice');
-    return portion?.price ?? product.price;
-  }
+  double get effectivePrice => portion?.price ?? product.price;
 
   /// Nom d'affichage: nom du produit avec portion si applicable
   /// Exemple: "Bière - 50cl" ou simplement "Bière"
-  String get displayName {
-    Trace.call('CashSaleItem', 'displayName');
-    return portion != null
-        ? '${product.name} - ${portion!.name}'
-        : product.name;
-  }
+  String get displayName =>
+      portion != null ? '${product.name} - ${portion!.name}' : product.name;
 
   /// Sous-total de la ligne: prix effectif × quantité
-  double get subtotal {
-    Trace.call('CashSaleItem', 'subtotal');
-    return effectivePrice * quantity;
-  }
+  double get subtotal => effectivePrice * quantity;
 }
 
 /// Controller du module Caisse
@@ -90,13 +78,8 @@ class CashierController extends GetxController {
   /// Utilisé pour afficher les options de taille dans l'interface utilisateur.
   final productPortions = <int, List<ProductPortion>>{}.obs;
 
-  CashierController() {
-    Trace.create('CashierController');
-  }
-
   // Getters
   List<Product> get filteredProducts {
-    Trace.call('CashierController', 'filteredProducts');
     var filtered = products.where((p) => p.isActive).toList();
 
     // Filter by category
@@ -124,7 +107,6 @@ class CashierController extends GetxController {
 
   /// Nom complet du caissier connecté
   String get cashierName {
-    Trace.call('CashierController', 'cashierName');
     final user = _authService.currentUser.value;
     if (user == null) return '';
     return '${user.firstName} ${user.lastName}';
@@ -133,19 +115,11 @@ class CashierController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    Trace.call('CashierController', 'onInit');
     loadData();
-  }
-
-  @override
-  void onClose() {
-    Trace.dispose('CashierController');
-    super.onClose();
   }
 
   /// Charge les produits et catégories
   Future<void> loadData() async {
-    Trace.call('CashierController', 'loadData');
     try {
       isLoading.value = true;
 
@@ -159,7 +133,10 @@ class CashierController extends GetxController {
       categories.value = results[1] as List<ProductCategory>;
 
       // Charger les portions pour les produits en vrac
-      await _loadPortionsForBulkProducts();
+      await _portionRepository.loadBulkProductPortions(
+        products,
+        productPortions,
+      );
     } catch (e) {
       Get.snackbar(
         'Erreur',
@@ -168,31 +145,6 @@ class CashierController extends GetxController {
       );
     } finally {
       isLoading.value = false;
-    }
-  }
-
-  /// Charge les portions pour tous les produits en vrac
-  ///
-  /// Parcourt tous les produits avec [isBulkProduct] = true et récupère
-  /// leurs portions (25cl, 50cl, 1L, etc.) depuis le repository.
-  /// Les portions sont stockées dans [productPortions] pour un accès rapide.
-  ///
-  /// Appelée automatiquement lors du chargement initial des données.
-  Future<void> _loadPortionsForBulkProducts() async {
-    Trace.call('CashierController', '_loadPortionsForBulkProducts');
-    try {
-      final bulkProducts = products.where((p) => p.isBulkProduct).toList();
-
-      for (final product in bulkProducts) {
-        if (product.id != null) {
-          final portions = await _portionRepository.getProductPortions(
-            product.id!,
-          );
-          productPortions[product.id!] = List<ProductPortion>.from(portions);
-        }
-      }
-    } catch (e) {
-      print('Error loading portions: $e');
     }
   }
 
@@ -211,7 +163,6 @@ class CashierController extends GetxController {
   /// }
   /// ```
   List<ProductPortion> getPortionsForProduct(int productId) {
-    Trace.call('CashierController', 'getPortionsForProduct');
     return productPortions[productId] ?? [];
   }
 
@@ -241,29 +192,38 @@ class CashierController extends GetxController {
   /// controller.addToCashierCart(futBiere, 3, portionId: portion50cl.id);
   /// ```
   void addToCashierCart(Product product, int quantity, {int? portionId}) {
-    Trace.call('CashierController', 'addToCashierCart');
+    if (quantity <= 0) {
+      Get.snackbar(
+        'Quantité invalide',
+        'La quantité doit être supérieure à zéro',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+      return;
+    }
+
     // Récupérer la portion si fournie
     ProductPortion? portion;
     if (portionId != null) {
-      final portions = getPortionsForProduct(product.id!);
+      final portions = product.id == null
+          ? <ProductPortion>[]
+          : getPortionsForProduct(product.id!);
       portion = portions.firstWhereOrNull((p) => p.id == portionId);
+      if (portion == null) {
+        Get.snackbar(
+          'Portion indisponible',
+          'Cette portion n’est pas disponible pour ce produit',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
     }
 
     // Vérifier le stock disponible
     if (product.trackStock) {
-      double requiredQuantity = quantity.toDouble();
-      if (portion != null) {
-        requiredQuantity = quantity * portion.quantity;
-      }
-
-      double availableStock;
-      if (product.isBulkProduct && product.bulkTotalQuantity != null) {
-        availableStock =
-            (product.stockQuantity * product.bulkTotalQuantity!) +
-            (product.currentUnitRemaining ?? 0);
-      } else {
-        availableStock = product.stockQuantity.toDouble();
-      }
+      final requiredQuantity =
+          quantity * (portion?.quantity ?? 1) +
+          _stockRequiredInCart(product.id);
+      final availableStock = availableProductStock(product);
 
       if (availableStock < requiredQuantity) {
         Get.snackbar(
@@ -306,7 +266,6 @@ class CashierController extends GetxController {
 
   /// Met à jour la quantité d'un article dans le panier
   void updateQuantity(int index, int newQuantity) {
-    Trace.call('CashierController', 'updateQuantity');
     if (newQuantity <= 0) {
       removeFromCart(index);
       return;
@@ -316,20 +275,10 @@ class CashierController extends GetxController {
 
     // Vérifier le stock disponible
     if (item.product.trackStock) {
-      double requiredQuantity = newQuantity.toDouble();
-      if (item.portion != null) {
-        requiredQuantity = newQuantity * item.portion!.quantity;
-      }
-
-      double availableStock;
-      if (item.product.isBulkProduct &&
-          item.product.bulkTotalQuantity != null) {
-        availableStock =
-            (item.product.stockQuantity * item.product.bulkTotalQuantity!) +
-            (item.product.currentUnitRemaining ?? 0);
-      } else {
-        availableStock = item.product.stockQuantity.toDouble();
-      }
+      final requiredQuantity =
+          newQuantity * (item.portion?.quantity ?? 1) +
+          _stockRequiredInCart(item.product.id, exceptIndex: index);
+      final availableStock = availableProductStock(item.product);
 
       if (availableStock < requiredQuantity) {
         Get.snackbar(
@@ -348,15 +297,24 @@ class CashierController extends GetxController {
     );
   }
 
+  double _stockRequiredInCart(int? productId, {int? exceptIndex}) {
+    var required = 0.0;
+    for (var index = 0; index < cashierCart.length; index++) {
+      final item = cashierCart[index];
+      if (index != exceptIndex && item.product.id == productId) {
+        required += item.quantity * (item.portion?.quantity ?? 1);
+      }
+    }
+    return required;
+  }
+
   /// Supprime un article du panier
   void removeFromCart(int index) {
-    Trace.call('CashierController', 'removeFromCart');
     cashierCart.removeAt(index);
   }
 
   /// Vide le panier
   void clearCart() {
-    Trace.call('CashierController', 'clearCart');
     Get.defaultDialog(
       title: 'Vider le panier',
       middleText: 'Voulez-vous vraiment vider le panier ?',
@@ -371,19 +329,16 @@ class CashierController extends GetxController {
 
   /// Filtre par catégorie
   void filterByCategory(int? categoryId) {
-    Trace.call('CashierController', 'filterByCategory');
     selectedCategoryId.value = categoryId;
   }
 
   /// Met à jour la recherche
   void updateSearchQuery(String query) {
-    Trace.call('CashierController', 'updateSearchQuery');
     searchQuery.value = query;
   }
 
   /// Navigation vers le checkout
   void goToCheckout() {
-    Trace.call('CashierController', 'goToCheckout');
     if (cashierCart.isEmpty) {
       Get.snackbar(
         'Panier vide',
@@ -401,7 +356,6 @@ class CashierController extends GetxController {
 
   /// Retour au dashboard avec confirmation si panier non vide
   void goBackToDashboard() {
-    Trace.call('CashierController', 'goBackToDashboard');
     if (cashierCart.isNotEmpty) {
       Get.defaultDialog(
         title: 'Quitter le mode caisse',
@@ -422,7 +376,6 @@ class CashierController extends GetxController {
 
   /// Navigation robuste vers le dashboard
   void _navigateToDashboard() {
-    Trace.call('CashierController', '_navigateToDashboard');
     // Vérifier si l'utilisateur est admin
     if (_authService.currentUser.value?.role == UserRole.admin) {
       // Si admin, aller au dashboard admin

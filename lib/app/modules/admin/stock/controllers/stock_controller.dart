@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:airbar_backend_client/airbar_backend_client.dart';
-import 'package:airbar/app/core/utils/trace_logger.dart';
 import '../../../../data/repositories/stock_repository.dart';
 import '../../../../data/repositories/product_repository.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../routes/app_routes.dart';
+import '../../../../utils/product_stock.dart';
 
 /// Controller du module de gestion du stock (Admin)
 ///
@@ -48,26 +48,14 @@ class StockController extends GetxController {
   final searchQuery = ''.obs;
   final filteredProducts = <Product>[].obs;
 
-  StockController() {
-    Trace.create('StockController');
-  }
-
   @override
   void onInit() {
-    Trace.call('StockController', 'onInit');
     super.onInit();
     loadData(forceRefresh: true);
   }
 
-  @override
-  void onClose() {
-    Trace.dispose('StockController');
-    super.onClose();
-  }
-
   /// Load products and stock data
   Future<void> loadData({bool forceRefresh = false}) async {
-    Trace.call('StockController', 'loadData');
     if (isLoading.value) return;
 
     try {
@@ -82,8 +70,8 @@ class StockController extends GetxController {
 
       // Filter products with low stock (only for products with stock tracking enabled)
       lowStockProducts.value = products.where((product) {
-        return product.trackStock &&
-            product.stockQuantity <= product.minStockAlert;
+        final level = productStockLevel(product);
+        return level == ProductStockLevel.low || level == ProductStockLevel.out;
       }).toList();
 
       filterProducts();
@@ -100,7 +88,6 @@ class StockController extends GetxController {
 
   /// Filter products by search query
   void filterProducts() {
-    Trace.call('StockController', 'filterProducts');
     if (searchQuery.value.isEmpty) {
       filteredProducts.value = products;
     } else {
@@ -114,14 +101,12 @@ class StockController extends GetxController {
 
   /// Update search query
   void updateSearchQuery(String query) {
-    Trace.call('StockController', 'updateSearchQuery');
     searchQuery.value = query;
     filterProducts();
   }
 
   /// Navigate to restock product
   void restockProduct(Product product) {
-    Trace.call('StockController', 'restockProduct');
     Get.toNamed(
       AppRoutes.ADMIN_STOCK_RESTOCK,
       arguments: {'product': product},
@@ -138,7 +123,6 @@ class StockController extends GetxController {
     required int adjustment,
     required String reason,
   }) async {
-    Trace.call('StockController', 'adjustStock');
     try {
       final adminUser = _authService.currentUser.value;
       if (adminUser == null) {
@@ -175,37 +159,26 @@ class StockController extends GetxController {
 
   /// Get stock status
   String getStockStatus(Product product) {
-    Trace.call('StockController', 'getStockStatus');
-    if (!product.trackStock) {
-      return 'Stock non géré';
-    }
-    if (product.stockQuantity == 0) {
-      return 'Rupture';
-    } else if (product.stockQuantity <= product.minStockAlert) {
-      return 'Stock faible';
-    } else {
-      return 'Stock OK';
-    }
+    return switch (productStockLevel(product)) {
+      ProductStockLevel.untracked => 'Stock non géré',
+      ProductStockLevel.out => 'Rupture',
+      ProductStockLevel.low => 'Stock faible',
+      ProductStockLevel.good => 'Stock OK',
+    };
   }
 
   /// Get stock color
   Color getStockColor(Product product) {
-    Trace.call('StockController', 'getStockColor');
-    if (!product.trackStock) {
-      return const Color(0xFF9E9E9E); // Grey - Stock not tracked
-    }
-    if (product.stockQuantity == 0) {
-      return const Color(0xFFF44336); // Red
-    } else if (product.stockQuantity <= product.minStockAlert) {
-      return const Color(0xFFFF9800); // Orange
-    } else {
-      return const Color(0xFF4CAF50); // Green
-    }
+    return switch (productStockLevel(product)) {
+      ProductStockLevel.untracked => const Color(0xFF9E9E9E),
+      ProductStockLevel.out => const Color(0xFFF44336),
+      ProductStockLevel.low => const Color(0xFFFF9800),
+      ProductStockLevel.good => const Color(0xFF4CAF50),
+    };
   }
 
   /// Refresh data
   Future<void> refresh() async {
-    Trace.call('StockController', 'refresh');
     await loadData(forceRefresh: true);
   }
 }

@@ -16,6 +16,8 @@ import '../modules/user/checkout/bindings/checkout_binding.dart';
 import '../modules/user/checkout/views/checkout_view.dart';
 import '../modules/admin/dashboard/bindings/dashboard_binding.dart';
 import '../modules/admin/dashboard/views/dashboard_view.dart';
+import '../modules/admin/batch_billing/batch_billing_view.dart';
+import '../modules/admin/batch_billing/batch_billing_controller.dart';
 import '../modules/admin/users/bindings/users_binding.dart';
 import '../modules/admin/users/views/users_view.dart';
 import '../modules/admin/users/bindings/user_form_binding.dart';
@@ -141,6 +143,14 @@ class AppPages {
       name: AppRoutes.ADMIN_DASHBOARD,
       page: () => DashboardView(),
       binding: DashboardBinding(),
+      middlewares: [AdminMiddleware()],
+    ),
+    GetPage(
+      name: AppRoutes.ADMIN_BATCH_BILLING,
+      page: () => const BatchBillingView(),
+      binding: BindingsBuilder(() {
+        Get.lazyPut<BatchBillingController>(() => BatchBillingController());
+      }),
       middlewares: [AdminMiddleware()],
     ),
     // Gestion des utilisateurs: liste
